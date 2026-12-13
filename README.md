@@ -370,10 +370,6 @@ One run with the default settings (seed 0): 1M environment steps, about 3,500 ga
 
 ## Usage
 
----
-
-## Usage
-
 Requires Python ≥ 3.13 and [uv](https://docs.astral.sh/uv/). The device is picked automatically: CUDA, then Apple MPS, then CPU.
 
 ### Setup
