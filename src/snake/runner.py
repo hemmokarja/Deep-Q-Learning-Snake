@@ -141,7 +141,21 @@ def _train(
                 log_window.add(score=env.score, length=env.steps)
                 state = env.reset()
 
+            if progress.step % cfg.log_every == 0:
+                now = time.perf_counter()
+                window = log_window.pop()
+                print(
+                    f"step {progress.step:>10,} | episodes {progress.episode:>7,} | "
+                    f"ε {epsilon:.3f} | score {_fmt(window['score'], '6.2f')} "
+                    f"(max {max(window['score'], default=0):3.0f}) | "
+                    f"length {_fmt(window['length'], '7.1f')} | "
+                    f"loss {_fmt(window['loss'], '.4f')} | q {_fmt(window['q'], '6.3f')} "
+                    f"| {(progress.step - log_step) / (now - log_time):5.0f} steps/s"
+                )
+                log_time, log_step = now, progress.step
+
             if progress.step % cfg.eval_every == 0:
+                eval_start = time.perf_counter()
                 scores, lengths = _evaluate(cfg, agent, renderer)
                 mean_score = fmean(scores)
                 eval_log.write(
@@ -161,19 +175,7 @@ def _train(
                     f"| max {max(scores):3d} | mean length {fmean(lengths):7.1f}"
                     + (" | new best" if improved else "")
                 )
-
-            if progress.step % cfg.log_every == 0:
-                now = time.perf_counter()
-                window = log_window.pop()
-                print(
-                    f"step {progress.step:>10,} | episodes {progress.episode:>7,} | "
-                    f"ε {epsilon:.3f} | score {_fmt(window['score'], '6.2f')} "
-                    f"(max {max(window['score'], default=0):3.0f}) | "
-                    f"length {_fmt(window['length'], '7.1f')} | "
-                    f"loss {_fmt(window['loss'], '.4f')} | q {_fmt(window['q'], '6.3f')} "
-                    f"| {(progress.step - log_step) / (now - log_time):5.0f} steps/s"
-                )
-                log_time, log_step = now, progress.step
+                log_time += time.perf_counter() - eval_start
     finally:
         save_latest()
         print(f"Saved {run_dir / 'latest.pt'}")
