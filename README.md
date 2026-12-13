@@ -6,12 +6,17 @@ A Deep Q-Network (DQN) agent that learns to play Snake from scratch. It is given
   <img src="assets/snake.gif" alt="Trained agent playing Snake" width="600">
 </p>
 
-<p align="center"><em>The trained agent scoring 94 on a 24 × 30 board (best of 10 greedy games). See <a href="#results">Results</a>.</em></p>
+**Quick Start**
 
 ```bash
-uv sync                                                                 # install
-uv run snake                                                            # train from scratch
-uv run snake --checkpoint runs/<run>/best.pt --no-learn --gui --fps 20  # watch a trained agent
+# install
+uv sync
+
+# train from scratch
+uv run snake
+
+# watch a trained agent
+uv run snake --checkpoint runs/<run>/best.pt --no-learn --gui --fps 25
 ```
 
 This README first explains the ideas behind Deep Q-learning, then the design choices made in this project and why. Usage is [further down](#usage).
@@ -381,16 +386,16 @@ uv run snake --help    # list every flag with its description and default
 ### Train
 
 ```bash
-uv run snake                                  # [recommended] train from scratch, headless (fastest)
-uv run snake --gui --fps 30                   # train with the game window at 30 steps/s
-uv run snake --gui --fps 0                    # train with the window, uncapped speed
-uv run snake --height 12 --width 12           # small board: much faster, good for experiments
-uv run snake --total-steps 500000             # shorter run
-uv run snake --seed 1                         # different seed (weights, games, exploration, sampling)
-uv run snake --device cpu                     # force a device (auto | cpu | mps | cuda)
-uv run snake --lr 5e-5 --gamma 0.98           # change any hyperparameter
-uv run snake --no-save-replay                 # don't save the replay buffer (~150 MB) with checkpoints
-uv run snake --runs-dir experiments           # create run directories somewhere other than runs/
+uv run snake                         # [recommended] train from scratch, headless (fastest)
+uv run snake --gui --fps 30          # train with the game window at 30 steps/s
+uv run snake --gui --fps 0           # train with the window, uncapped speed
+uv run snake --height 12 --width 12  # small board: much faster, good for experiments
+uv run snake --total-steps 500000    # shorter run
+uv run snake --seed 1                # different seed (weights, games, exploration, sampling)
+uv run snake --device cpu            # force a device (auto | cpu | mps | cuda)
+uv run snake --lr 5e-5 --gamma 0.98  # change any hyperparameter
+uv run snake --no-save-replay        # don't save the replay buffer (~150 MB) with checkpoints
+uv run snake --runs-dir experiments  # create run directories somewhere other than runs/
 ```
 
 Every new run gets its own directory, `runs/<timestamp>/`. Ctrl-C or closing the window stops cleanly and saves `latest.pt`.
@@ -412,8 +417,8 @@ uv run snake --checkpoint runs/<run>/latest.pt --gui --fps 30        # continue 
 ### Watch and evaluate
 
 ```bash
-uv run snake --checkpoint runs/<run>/best.pt --no-learn --gui --fps 25               # watch the best agent
-uv run snake --checkpoint runs/<run>/best.pt --no-learn --max-episodes 100           # headless: score over 100 games
+uv run snake --checkpoint runs/<run>/best.pt --no-learn --gui --fps 25      # watch the best agent
+uv run snake --checkpoint runs/<run>/best.pt --no-learn --max-episodes 100  # headless: score over 100 games
 ```
 
 `--no-learn` never writes any files. It prints one line per game and a summary at the end.
@@ -434,14 +439,6 @@ The figure has four panels, plotted against environment steps: score (with rolli
 uv run python scripts/record_gif.py runs/<run>/best.pt                   # best of 10 greedy games -> assets/snake.gif
 uv run python scripts/record_gif.py runs/<run>/best.pt --episodes 30     # pick the best of more games
 uv run python scripts/record_gif.py runs/<run>/best.pt --fps 60 --seed 3 # faster playback, different games
-```
-
-### Development
-
-```bash
-uv run pytest          # tests: game rules, egocentric view, replay buffer
-uv run ruff check      # lint
-uv run ruff format     # format
 ```
 
 ### Run directory
