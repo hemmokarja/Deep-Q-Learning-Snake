@@ -1,0 +1,26 @@
+[project]
+name = "snake"
+version = "0.1.0"
+description = "Autonomous Deep-Q Learning-based snake agent"
+authors = [
+    { name = "Hemmo Karja", email = "hemmo.karja@sok.fi" }
+]
+requires-python = ">=3.13"
+dependencies = [
+    "ipykernel>=7.4.0",
+    "matplotlib>=3.11.2",
+    "numpy>=2.5.5",
+    "pillow>=13.0.0",
+    "pygame>=2.6.1",
+    "pytest>=9.2.0",
+    "ruff>=0.17.6",
+    "torch>=2.15.0",
+    "tyro>=1.0.17",
+]
+
+[project.scripts]
+snake = "snake.__main__:main"
+
+[build-system]
+requires = ["uv_build>=0.13.5,<0.14.0"]
+build-backend = "uv_build"
