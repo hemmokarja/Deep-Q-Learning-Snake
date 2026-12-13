@@ -217,13 +217,13 @@ flowchart LR
 
   The two are treated differently. After termination there is no future, so the label is just the reward. Truncation is a training safeguard, not a game rule, and the agent cannot see how close it is to the limit. Treating it as death would punish states that look exactly like perfectly good ones. So the label still includes the next state's value:
 
-  $$
+  ```math
   \text{label} =
   \begin{cases}
-  r & \text{if terminated} \cr
+  r & \text{if terminated} \\
   r + \gamma \max_{a'} Q_{\text{target}}(s', a') & \text{otherwise (including truncation)}
   \end{cases}
-  $$
+  ```
 
 ### What the agent sees
 
