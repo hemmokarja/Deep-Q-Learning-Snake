@@ -220,8 +220,8 @@ flowchart LR
   $$
   \text{label} =
   \begin{cases}
-  r & \text{if terminated} \\
-  r + \gamma \cdot Q_{\text{target}}(s', \cdot) & \text{otherwise (including truncation)}
+  r & \text{if terminated} \cr
+  r + \gamma \max_{a'} Q_{\text{target}}(s', a') & \text{otherwise (including truncation)}
   \end{cases}
   $$
 
