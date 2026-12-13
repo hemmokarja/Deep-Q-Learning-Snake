@@ -82,7 +82,7 @@ class Config:
     # Initial exploration rate.
     eps_start: float = 1.0
     # Final exploration rate, kept after the decay.
-    eps_end: float = 0.02
+    eps_end: float = 0.001
     # Steps over which ε decays linearly from eps_start to eps_end.
     eps_decay_steps: int = 250_000
 
