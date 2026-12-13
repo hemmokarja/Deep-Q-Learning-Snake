@@ -26,6 +26,8 @@ class Config:
     play_epsilon: float = 0.0
     # Compute device. auto picks cuda, then mps, then cpu.
     device: Literal["auto", "cpu", "mps", "cuda"] = "auto"
+    # Train with bfloat16 autocast on cuda. Ignored on other devices.
+    amp: bool = True
     # Print a training summary every this many steps.
     log_every: int = 10_000
 
@@ -126,6 +128,7 @@ RUNTIME_FIELDS = (
     "max_episodes",
     "play_epsilon",
     "device",
+    "amp",
     "log_every",
 )
 

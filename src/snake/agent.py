@@ -26,6 +26,7 @@ class DQNAgent:
         self.target.requires_grad_(False)
         self.optimizer = torch.optim.Adam(self.policy.parameters(), lr=cfg.lr)
         self.generator = torch.Generator().manual_seed(cfg.seed + 1)
+        self.use_amp = cfg.amp and device.type == "cuda"
 
     def _build_network(self) -> QNetwork:
         cfg = self.cfg
@@ -48,16 +49,22 @@ class DQNAgent:
         """One gradient step on a batch. Returns (loss, mean Q of the taken actions)."""
         # [B]
 
-        # q of taken action
-        qs = self.policy(batch.state)  # [B, A]
-        q = qs.gather(1, batch.action.unsqueeze(1)).squeeze(1)  # [B]
+        autocast = torch.autocast(
+            self.device.type, dtype=torch.bfloat16, enabled=self.use_amp
+        )
 
-        with torch.no_grad():
+        # q of taken action
+        with autocast:
+            qs = self.policy(batch.state).float()  # [B, A]
+            q = qs.gather(1, batch.action.unsqueeze(1)).squeeze(1)  # [B]
+
+        with torch.no_grad(), autocast:
             # Double DQN: the policy net picks the next action, the target net scores it
             next_action = self.policy(batch.next_state).argmax(1, keepdim=True)  # [B,1]
-            next_qs = self.target(batch.next_state)  # [B, A]
+            next_qs = self.target(batch.next_state).float()  # [B, A]
             next_q = next_qs.gather(1, next_action).squeeze(1)  # [B]
             target = batch.reward + self.cfg.gamma * next_q * ~batch.terminated  # [B]
+
         loss = F.smooth_l1_loss(q, target)  # []
 
         self.optimizer.zero_grad(set_to_none=True)
