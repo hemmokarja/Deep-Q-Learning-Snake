@@ -8,8 +8,6 @@ import tyro
 
 @dataclass(frozen=True)
 class Config:
-    """Deep Q-learning Snake: train from scratch, resume a checkpoint, or watch an agent play."""
-
     # Run control (never inherited from a checkpoint)
 
     # Checkpoint (.pt) to load. None starts from scratch.
@@ -61,7 +59,7 @@ class Config:
     # Learning
 
     # Stop training after this many environment steps (counted across resumes).
-    total_steps: int = 1_000_000
+    total_steps: int = 10_000_000
     # Discount factor.
     gamma: float = 0.99
     # Adam learning rate.
@@ -82,9 +80,9 @@ class Config:
     # Initial exploration rate.
     eps_start: float = 1.0
     # Final exploration rate, kept after the decay.
-    eps_end: float = 0.001
+    eps_end: float = 0.0
     # Steps over which ε decays linearly from eps_start to eps_end.
-    eps_decay_steps: int = 250_000
+    eps_decay_steps: int = 500_000
 
     # Evaluation and checkpoints
 
@@ -92,7 +90,7 @@ class Config:
     # evaluation improved.
     eval_every: int = 50_000
     # Greedy episodes per evaluation.
-    eval_episodes: int = 10
+    eval_episodes: int = 100
     # Save the replay buffer next to latest.pt, so a resumed run keeps its experience.
     save_replay: bool = True
 

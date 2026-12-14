@@ -32,7 +32,7 @@ def _play(agent: DQNAgent, env: SnakeEnv) -> list[Frame]:
 def main(
     checkpoint: Positional[Path],
     out: Path = Path("assets/snake.gif"),
-    episodes: int = 10,
+    episodes: int = 100,
     seed: int = 0,
     fps: int = 25,
     hold_ms: int = 2000,

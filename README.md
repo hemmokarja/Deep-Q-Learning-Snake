@@ -323,7 +323,7 @@ $$
 
 The target net is then a smoothed version of the policy net, trailing it by about $1/\tau = 200$ updates. The common alternative of copying once per game would give very uneven intervals, since games last anywhere from tens to thousands of steps.
 
-**Exploration.** ε decreases linearly from 1.0 to 0.001 over the first 250k steps, then stays at 0.001. That small amount of randomness lets the policy keep escaping loops and keep discovering better habits, while rarely costing a long snake its life: a game of 1,500 steps contains only about 1.5 random moves. When only playing (not learning), the agent is fully greedy.
+**Exploration.** ε decreases linearly from 1.0 to 0 over the first 250k steps. After that the agent always picks its best action, even while learning. It still keeps meeting new situations: the food appears at a random cell, so no two games are alike, and every game produces fresh transitions to learn from. When only playing (not learning), the agent is fully greedy.
 
 **Replay schedule.** The buffer holds the last 100k transitions. Learning starts once it has 20k, so the first batches aren't drawn from a handful of near-identical early games. After that, one batch of 32 is trained every 4 game steps. On average, each transition is therefore replayed 8 times, regardless of how long games are. The buffer stores the compact board (cell codes, head position, heading; ≈ 0.7 KB) rather than the 59 × 59 × 4 view (≈ 14 KB). The view is computed on the GPU when a batch is used.
 
@@ -341,9 +341,9 @@ The target net is then a smoothed version of the policy net, trailing it by abou
 | Replay buffer             | 100,000 transitions         |
 | Learning starts           | 20,000 transitions          |
 | Target update             | soft, τ = 0.005             |
-| ε schedule                | 1.0 → 0.001 over 250k steps |
-| Total training            | 2M steps                    |
-| Evaluation                | 10 greedy games every 50k steps |
+| ε schedule                | 1.0 → 0 over 250k steps     |
+| Total training            | 10M steps                   |
+| Evaluation                | 100 greedy games every 50k steps |
 
 All of these are command-line flags (`uv run snake --help`).
 
@@ -351,20 +351,20 @@ All of these are command-line flags (`uv run snake --help`).
 
 ## Results
 
-One run with the default settings (seed 0, ε ending at 0.001) for 2M environment steps: about 3,600 games, roughly 3 hours on an Apple MacBook (MPS). The hyperparameters were barely tuned, so more compute and tuning could likely improve these results materially.
+One run with the default settings (seed 1): 10M environment steps, about 7,800 games, roughly 16 hours on an AWS `g5.xlarge` instance (one NVIDIA A10G GPU). The hyperparameters were barely tuned, so tuning could likely improve these results materially.
 
-- **Best greedy evaluation:** a mean score of **83.1** over 10 games, at 1.15M steps (`best.pt`). The highest single evaluation game scored 112. The final evaluation, at 2M steps, scored 78.6.
-- **The GIF at the top:** `best.pt` playing the best of 10 greedy games, scoring 104.
+- **Best greedy evaluation:** a mean score of **92.2** over 100 games, at 9.15M steps (`best.pt`). The highest single evaluation game scored 144.
+- **The GIF at the top:** `best.pt` playing the best of 100 greedy games, scoring 128.
 
 ![Training curves](assets/plot.png)
 
-- **Score:** near zero during warm-up and heavy exploration, then a steep climb from ~200k to ~400k steps, as ε reaches its floor at 250k. After that, progress is slow but steady: the training mean rises from ~50 at 400k steps to ~75 at 2M. With ε = 0.001, a training game of ~1,600 steps contains only about 1.6 random moves, so the training score tracks the greedy evaluation (red) closely.
-- **Game length:** follows the score, reaching ~1,650 steps per game by the end. Almost every game ends in death. Only 3 of ~3,600 were truncated.
-- **TD loss:** dips early, while rewards are rare and the labels are easy to predict. It peaks around 10⁻² during the steep climb, then settles flat around 7–8 × 10⁻³ without blowing up. (Unlike in supervised learning, this loss isn't expected to fall towards zero, for three reasons. The labels keep moving as the target net trails the policy net. Random food placement makes every label noisy. And as the agent improves, it keeps reaching new, harder states. A flat loss means training is stable. Progress shows in the score.)
-- **Mean Q:** overshoots to ~7 around 250k steps. At that point the agent ate only about every 38 steps, which is worth $1/(1-0.99^{38}) \approx 3.2$, so this is a temporary overestimate. It corrects itself by ~450k steps. Late in training the agent eats about every 22 steps, worth $1/(1-0.99^{22}) \approx 5.0$. The plotted mean Q settles at about 4.8, slightly below, as expected since every game eventually ends in death.
+- **Score:** a steep climb to ~50 by 500k steps, then slow gains (67 at 1M, 83 at 4M) until it levels off at 85–90 from ~6M. With ε = 0, training games are greedy too, so the training mean (blue) tracks the evaluation (red). Single games still range from under 20 to over 130, due to random food placement.
+- **Game length:** grows with the score and settles at ~2,000 steps. Almost every game ends in death: of the last 1,000 training games, only one was truncated for going 720 steps without food.
+- **TD loss:** dips early, while rewards are rare and the labels are easy to predict. It spikes briefly as the agent starts eating regularly, then settles flat around 8 × 10⁻³ for the remaining 9M+ steps without blowing up. (Unlike in supervised learning, this loss isn't expected to fall towards zero, for three reasons. The labels keep moving as the target net trails the policy net. Random food placement makes every label noisy. And as the agent improves, it keeps reaching new, harder states. A flat loss means training is stable. Progress shows in the score.)
+- **Mean Q:** a hand check finds no sign of overestimation. Late in training the agent eats about every $k \approx 22$ steps. A state $j$ steps before the next food is then worth $\gamma^j / (1-\gamma^k)$, and averaged over $j = 1 \dots k$ that is $\gamma / \big(k(1-\gamma)\big) \approx 4.4$. The plotted mean Q peaks at ~4.8 around 1M steps and then settles at about 4.6.
 - **Limitations:**
-  - The agent eventually traps itself. Its body leaves enclosed pockets that cut up the free space.
-  - Improvement slows after ~400k steps: the last 1.6M steps add about 25 points to the training mean.
+  - The agent eventually traps itself. Its body leaves enclosed pockets that cut up the free space. A score of 90 means a snake of 93 cells, only ~13% of the 720-cell board.
+  - The score plateaus after ~6M steps. The extra 4M steps gave only a few points.
   - All numbers come from a single seed.
 
 ---
@@ -433,8 +433,8 @@ The figure has four panels, plotted against environment steps: score (with rolli
 ### Record a GIF
 
 ```bash
-uv run python scripts/record_gif.py runs/<run>/best.pt                   # best of 10 greedy games -> assets/snake.gif
-uv run python scripts/record_gif.py runs/<run>/best.pt --episodes 30     # pick the best of more games
+uv run python scripts/record_gif.py runs/<run>/best.pt                   # best of 100 greedy games -> assets/snake.gif
+uv run python scripts/record_gif.py runs/<run>/best.pt --episodes 300    # pick the best of more games
 uv run python scripts/record_gif.py runs/<run>/best.pt --fps 60 --seed 3 # faster playback, different games
 ```
 
@@ -444,12 +444,12 @@ uv run python scripts/record_gif.py runs/<run>/best.pt --fps 60 --seed 3 # faste
 | ------------- | ------------------------------------------------------------------------ |
 | `config.json` | All settings of the run                                                  |
 | `metrics.csv` | One row per training game: score, length, outcome, ε, mean loss, mean Q |
-| `eval.csv`    | One row per evaluation: mean and max score, mean length of 10 greedy games |
+| `eval.csv`    | One row per evaluation: mean and max score, mean length of 100 greedy games |
 | `latest.pt`   | Most recent checkpoint (saved at every evaluation and on exit)           |
 | `best.pt`     | Checkpoint with the best evaluation score so far                         |
 | `replay.pt`   | Replay buffer, saved next to `latest.pt`                                 |
 
-`best.pt` is chosen by the greedy evaluation, not by training scores. Training scores are dragged down by ε's random moves.
+`best.pt` is chosen by the greedy evaluation, not by training scores. Early training scores are dragged down by ε's random moves, and the policy changes during every training game.
 
 ---
 
